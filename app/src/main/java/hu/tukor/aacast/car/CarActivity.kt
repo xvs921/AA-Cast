@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -35,7 +36,7 @@ class CarActivity : ComponentActivity(), CarController.Ui {
     private val controller by lazy { CarController(this, this) }
     private val link get() = controller.link
     private val views by lazy { CarViews(this) }
-    private val touches by lazy { ActivityTouches(link, onTouchStart = ::showButtons) }
+    private val touches by lazy { ActivityTouches(link) }
 
     private lateinit var surfaceView: SurfaceView
     private lateinit var buttons: LinearLayout
@@ -152,7 +153,15 @@ class CarActivity : ComponentActivity(), CarController.Ui {
     private fun buildLayout(): View {
         surfaceView = SurfaceView(this).apply {
             holder.addCallback(surfaceCallback)
-            setOnTouchListener { _, event -> touches.onTouch(event) }
+            setOnTouchListener { _, event ->
+                // Keep the picture in place while the user is touching it.
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) handler.removeCallbacks(hideButtons)
+                touches.onTouch(event)
+                if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                    showButtons()
+                }
+                true
+            }
         }
         buttons = LinearLayout(this).apply {
             gravity = Gravity.CENTER

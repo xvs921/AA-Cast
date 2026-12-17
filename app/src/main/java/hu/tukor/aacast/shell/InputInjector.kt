@@ -6,6 +6,7 @@ import android.view.InputDevice
 import android.view.InputEvent
 import android.view.KeyEvent
 import android.view.MotionEvent
+import java.lang.reflect.InvocationTargetException
 
 class InputInjector(private val displays: VirtualDisplays) {
 
@@ -38,6 +39,7 @@ class InputInjector(private val displays: VirtualDisplays) {
         val secondFingerAction = when (action) {
             MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP ->
                 action or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+            MotionEvent.ACTION_CANCEL -> action
             else -> MotionEvent.ACTION_MOVE
         }
         injectFingers(displayId, SystemClock.uptimeMillis(), secondFingerAction, floatArrayOf(x0, y0, x1, y1))
@@ -80,13 +82,22 @@ class InputInjector(private val displays: VirtualDisplays) {
         val event = MotionEvent.obtain(
             downTime, now, action, count, properties, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
         )
-        inject(event, displayId)
-        event.recycle()
+        try {
+            inject(event, displayId)
+        } finally {
+            event.recycle()
+        }
     }
 
     private fun inject(event: InputEvent, displayId: Int) {
-        setDisplayIdMethod.invoke(event, displayId)
-        injectMethod.invoke(inputManager, event, INJECT_ASYNC)
+        try {
+            setDisplayIdMethod.invoke(event, displayId)
+            check(injectMethod.invoke(inputManager, event, INJECT_ASYNC) == true) {
+                "Android rejected the input event for display #$displayId"
+            }
+        } catch (e: InvocationTargetException) {
+            throw e.targetException
+        }
     }
 
     private companion object {

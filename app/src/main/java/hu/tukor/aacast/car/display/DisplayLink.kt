@@ -43,6 +43,7 @@ class DisplayLink(
     private var renderer: SecondRenderer? = null
     private var rendererTarget: Surface? = null
     private var displayClient: ShellClient? = null
+    private var inputPermissionWarningShown = false
 
     private var stopped = false
     private var released = false
@@ -186,6 +187,7 @@ class DisplayLink(
         if (displayClient !== client) {
             panes.forEach(::resetPane)
             displayClient = client
+            inputPermissionWarningShown = false
         }
         val renderer = rendererFor(surface) ?: return
         val mapComponent = CarApps.launcherComponent(pm, CarApps.MAPS)
@@ -197,9 +199,8 @@ class DisplayLink(
         watchdog.schedule()
     }
 
-    fun toDisplay(x: Float, y: Float, clamp: Boolean = false): DisplayPoint? {
+    fun toDisplay(x: Float, y: Float): DisplayPoint? {
         val pane = panes.firstOrNull { it.drawn?.contains(x.toInt(), y.toInt()) == true && it.size != null }
-            ?: video.takeIf { clamp && it.drawn != null && it.size != null }
             ?: return null
         focusSlot = pane.slot
         return pane.toDisplay(x, y)
@@ -247,6 +248,10 @@ class DisplayLink(
             client.block()
         } catch (e: Exception) {
             EventLog.log("Shell call error: $e")
+            if (!inputPermissionWarningShown && e.message?.contains("INJECT_EVENTS") == true) {
+                inputPermissionWarningShown = true
+                showMessage(context.getString(R.string.car_input_permission_denied))
+            }
         }
     }
 

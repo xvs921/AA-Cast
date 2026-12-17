@@ -73,6 +73,7 @@
     <string name="picker_beside_map_title">What should go next to %1$s?</string>
     <string name="picker_title">What should run in the car?</string>
     <string name="picture_stuck">The picture is not updating: switch to another app, then back</string>
+    <string name="car_input_permission_denied">The phone blocked touch control. On Xiaomi, check USB debugging (Security settings) in Developer options.</string>
     <string name="restart">Restart</string>
     <string name="retry">Retry</string>
     <string name="server_no_response">The server did not respond</string>

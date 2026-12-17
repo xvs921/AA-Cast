@@ -72,6 +72,7 @@
     <string name="picker_beside_map_title">Mi legyen a %1$s mellett?</string>
     <string name="picker_title">Mi fusson az autón?</string>
     <string name="picture_stuck">A kép nem frissül: lépj át egy másik appra, majd vissza</string>
+    <string name="car_input_permission_denied">A telefon letiltotta az érintésvezérlést. Xiaomi telefonon ellenőrizd az USB-hibakeresés (Biztonsági beállítások) kapcsolót a fejlesztői beállításokban.</string>
     <string name="restart">Újraindítás</string>
     <string name="retry">Újrapróbálás</string>
     <string name="server_no_response">A szerver nem jelentkezett</string>

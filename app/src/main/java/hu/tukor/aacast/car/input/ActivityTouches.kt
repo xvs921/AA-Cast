@@ -4,20 +4,22 @@ import android.view.MotionEvent
 import hu.tukor.aacast.EventLog
 import hu.tukor.aacast.car.display.DisplayLink
 
-class ActivityTouches(private val link: DisplayLink, private val onTouchStart: () -> Unit) {
+class ActivityTouches(private val link: DisplayLink) {
 
     private var secondFingerDown = false
+    private var activeSlot: Int? = null
 
-    fun onTouch(event: MotionEvent): Boolean {
+    fun onTouch(event: MotionEvent) {
         val action = event.actionMasked
         if (action == MotionEvent.ACTION_DOWN) {
-            onTouchStart()
             secondFingerDown = false
+            activeSlot = link.toDisplay(event.x, event.y)?.slot
         }
-        if (isExtraFinger(event)) return true
-        val first = link.toDisplay(event.getX(0), event.getY(0), clamp = true) ?: return false
-        val second = if (event.pointerCount > 1) link.toDisplayIn(first.slot, event.getX(1), event.getY(1)) else null
-        val slot = first.slot
+        if (isExtraFinger(event)) return
+        val slot = activeSlot ?: return
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) activeSlot = null
+        val first = link.toDisplayIn(slot, event.x, event.y) ?: return
+        val second = if (event.pointerCount > 1) link.toDisplayIn(slot, event.getX(1), event.getY(1)) else null
         when (action) {
             MotionEvent.ACTION_DOWN -> {
                 EventLog.log("Touch: %.0f, %.0f".format(first.x, first.y))
@@ -38,11 +40,14 @@ class ActivityTouches(private val link: DisplayLink, private val onTouchStart: (
                 if (event.actionIndex == 0) link.send { touch(MotionEvent.ACTION_MOVE, second.x, second.y, slot) }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (action == MotionEvent.ACTION_CANCEL && secondFingerDown && second != null) {
+                    link.send { twoFingers(action, first.x, first.y, second.x, second.y, slot) }
+                } else {
+                    link.send { touch(action, first.x, first.y, slot) }
+                }
                 secondFingerDown = false
-                link.send { touch(MotionEvent.ACTION_UP, first.x, first.y, slot) }
             }
         }
-        return true
     }
 
     private fun isExtraFinger(event: MotionEvent): Boolean {
